@@ -65,6 +65,15 @@ forks:
   - name: materialyoucolor
     upstream: https://github.com/T-Dynamos/materialyoucolor-python.git
 
+  - name: materialshapes
+    upstream: https://github.com/T-Dynamos/materialshapes-python.git
+
+  - name: asynckivy
+    upstream: https://github.com/asyncgui/asynckivy.git
+
+  - name: asyncgui
+    upstream: https://github.com/asyncgui/asyncgui.git
+
   - name: numpy
     upstream: https://github.com/numpy/numpy.git
 
@@ -108,7 +117,7 @@ forks:
     upstream: https://github.com/alphacep/vosk-api.git
 
   - name: freetype
-    upstream: gitlab.freedesktop.org/freetype/freetype.git
+    upstream: https://gitlab.freedesktop.org/freetype/freetype.git
 
   - name: openssl
     upstream: https://github.com/openssl/openssl.git
@@ -122,5 +131,8 @@ forks:
   - name: buildozer
     upstream: https://github.com/kivy/buildozer.git
 
-  - name: materialyoucolor-python
-    upstream: https://github.com/T-Dynamos/materialyoucolor-python.git
+  - name : pillow
+    upstream: https://github.com/python-pillow/Pillow.git
+
+  - name: claude-swap
+    upstream: https://github.com/realiti4/claude-swap.git
