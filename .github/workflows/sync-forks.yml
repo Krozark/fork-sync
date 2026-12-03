@@ -9,7 +9,10 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.build-matrix.outputs.matrix }}
+      new_matrix: ${{ steps.build-matrix.outputs.new_matrix }}
+      has_new: ${{ steps.build-matrix.outputs.has_new }}
+      existing_matrix: ${{ steps.build-matrix.outputs.existing_matrix }}
+      has_existing: ${{ steps.build-matrix.outputs.has_existing }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,30 +20,88 @@ jobs:
       - name: Install PyYAML
         run: pip install pyyaml
 
-      - name: Build matrix from forks.yml
+      - name: Build matrices from forks.yml
         id: build-matrix
+        env:
+          FORK_PUSH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
         run: |
-          python3 - <<'EOF'
+          python3 - <<'PYEOF'
           import json
           import os
+          import urllib.error
+          import urllib.request
+
           import yaml
 
           with open("forks.yml", "r", encoding="utf-8") as f:
               data = yaml.safe_load(f) or {}
 
-          names = [{"name": item["name"]} for item in data.get("forks", [])]
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("matrix=" + json.dumps({"include": names}) + "\n")
-          EOF
+          owner = data.get("owner", "Krozark")
+          token = os.environ.get("FORK_PUSH_TOKEN", "")
 
-  sync:
+          def is_missing(name):
+              """True uniquement sur un 404 franc ; en cas de doute, on considère le dépôt existant."""
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{owner}/{name}",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30):
+                      return False
+              except urllib.error.HTTPError as exc:
+                  return exc.code == 404
+              except Exception:
+                  return False
+
+          new, existing = [], []
+          for item in data.get("forks", []):
+              (new if is_missing(item["name"]) else existing).append({"name": item["name"]})
+
+          print(f"{len(new)} à créer : {[i['name'] for i in new]}")
+          print(f"{len(existing)} existants")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("new_matrix=" + json.dumps({"include": new}) + "\n")
+              out.write("has_new=" + str(bool(new)).lower() + "\n")
+              out.write("existing_matrix=" + json.dumps({"include": existing}) + "\n")
+              out.write("has_existing=" + str(bool(existing)).lower() + "\n")
+          PYEOF
+
+  # Dépôts à créer : premier push complet, lent. Tourne en parallèle de sync-existing.
+  sync-new:
     needs: prepare
+    if: needs.prepare.outputs.has_new == 'true'
     runs-on: ubuntu-latest
     continue-on-error: true
     strategy:
       fail-fast: false
-      max-parallel: 4
-      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+      max-parallel: 5
+      matrix: ${{ fromJson(needs.prepare.outputs.new_matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Create and sync ${{ matrix.name }}
+        env:
+          FORK_PUSH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
+        run: python3 scripts/sync_fork.py --config forks.yml --name "${{ matrix.name }}"
+
+  # Dépôts existants : mise à jour incrémentale.
+  sync-existing:
+    needs: prepare
+    if: needs.prepare.outputs.has_existing == 'true'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJson(needs.prepare.outputs.existing_matrix) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
