@@ -137,5 +137,8 @@ forks:
   - name: claude-swap
     upstream: https://github.com/realiti4/claude-swap.git
 
-  - name : FreeLing
+  - name: FreeLing
     upstream : https://github.com/TALP-UPC/FreeLing.git
+
+  - name: simplemma
+    upstream: https://github.com/adbar/simplemma
