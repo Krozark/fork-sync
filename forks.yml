@@ -142,3 +142,21 @@ forks:
 
   - name: simplemma
     upstream: https://github.com/adbar/simplemma
+
+  - name: lemmatization-lists
+    upstream: https://github.com/michmech/lemmatization-lists.git
+
+  - name: spacy-lookups-data
+    upstream: https://github.com/explosion/spacy-lookups-data.git
+
+  - name: FrenchLefffLemmatizer
+    upstream: https://github.com/ClaudeCoulombe/FrenchLefffLemmatizer.git
+
+  - name: unimorph-fra
+    upstream: https://github.com/unimorph/fra.git
+
+  - name: unimorph-eng
+    upstream: https://github.com/unimorph/eng.git
+
+  - name: Wikinflection-Corpus
+    upstream: https://github.com/lenakmeth/Wikinflection-Corpus.git
